@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import * as NavigationBar from 'expo-navigation-bar';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import GardenScreen from './src/screens/GardenScreen';
@@ -11,14 +11,14 @@ import ReaderScreen from './src/screens/ReaderScreen';
 import TafsirScreen from './src/screens/TafsirScreen';
 import BlobTabBar from './src/components/BlobTabBar';
 import { FocusProvider } from './src/context/FocusContext';
-import { GardenProvider } from './src/context/GardenContext';
+import { GardenProvider, MAX_STAGE, THUMN_COUNT } from './src/context/GardenContext';
 import { OnboardingProvider, useOnboarding } from './src/context/OnboardingContext';
 import MapleGift from './src/components/MapleGift';
 import { useGarden } from './src/context/GardenContext';
 import { swipeNavigateTo } from './src/lib/swipeNav';
 import { refreshInstalled } from './src/lib/localResources';
 import SetupScreen from './src/screens/SetupScreen';
-import { PortionProvider } from './src/context/PortionContext';
+import { PortionProvider, usePortion } from './src/context/PortionContext';
 import { FONT_FILES } from './src/theme/fonts';
 import SwipeNav, { SwipeProvider } from './src/components/SwipeNav';
 import { navigationRef } from './src/lib/swipeNav';
@@ -73,7 +73,19 @@ function Shell() {
 function Main() {
   const onb = useOnboarding();
   useEffect(() => { refreshInstalled(); }, []);
-  const { unlockTree } = useGarden();
+  const { unlockTree, ready: gardenReady, stageOf } = useGarden();
+  const portion = usePortion();
+  // On launch, reopen where you stopped: the saved portion, or the first one after it that is not sealed yet.
+  const [resumed, setResumed] = useState(false);
+  useEffect(() => {
+    if (resumed || !portion.ready || !gardenReady) return;
+    setResumed(true);
+    const step = portion.mode === 'rub' ? 2 : 1;
+    const sealed = (first: number) => Array.from({ length: step }, (_, k) => first + k).every((i) => stageOf(i) === MAX_STAGE);
+    let i = Math.floor(portion.thumnIndex / step) * step;
+    while (i + step < THUMN_COUNT && sealed(i)) i += step;
+    if (i !== portion.thumnIndex) portion.setThumnIndex(i);
+  }, [portion.ready, gardenReady]); // eslint-disable-line react-hooks/exhaustive-deps
   // once the maple overlay has faded in, switch to the Garden underneath it (the Garden's first mount happens unseen)
   useEffect(() => {
     if (onb.step !== 'maple') return;
@@ -82,7 +94,7 @@ function Main() {
   }, [onb.step]);
   const start = useRef<'Garden' | 'Reader' | null>(null);
   if (onb.ready && start.current === null) start.current = onb.step === 'read' || onb.step === 'ayah' ? 'Reader' : 'Garden';
-  if (!start.current) return null;
+  if (!start.current || !resumed) return null; // wait, so the Reader opens straight on the resumed portion
   return (
     <>
       <Tab.Navigator initialRouteName={start.current} tabBar={(props) => <BlobTabBar {...props} />} screenOptions={{ headerShown: false }}>
