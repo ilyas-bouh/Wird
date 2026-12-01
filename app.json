@@ -42,6 +42,13 @@
             "backgroundColor": "#082316"
           }
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#082316"
+        }
       ]
     ],
     "extra": {

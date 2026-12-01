@@ -9,11 +9,12 @@ import { useGarden } from './GardenContext';
  *  maple  – Garden: the red maple achievement
  *  plant  – Garden: a pointer asks you to plant the maple
  *  hizbs  – Garden: the empty Hizb fields, "finish more to unlock more flowers"
+ *  notify – allow notifications for reminders
  *  setup  – choose and download resources
  *  done
  */
-export type OnbStep = 'read' | 'maple' | 'plant' | 'hizbs' | 'ayah' | 'setup' | 'done';
-const ORDER: OnbStep[] = ['ayah', 'read', 'maple', 'plant', 'hizbs', 'setup', 'done'];
+export type OnbStep = 'read' | 'maple' | 'plant' | 'hizbs' | 'ayah' | 'notify' | 'setup' | 'done';
+const ORDER: OnbStep[] = ['ayah', 'read', 'maple', 'plant', 'hizbs', 'notify', 'setup', 'done'];
 const KEY = 'wird.onboarding.v1';
 
 type Value = { ready: boolean; step: OnbStep; active: boolean; next: () => void; restart: () => void };

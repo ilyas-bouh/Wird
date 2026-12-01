@@ -1,11 +1,13 @@
-import { useMemo } from 'react';
-import { Alert, DevSettings, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, DevSettings, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useI18n, type Lang } from '../i18n/I18nContext';
 import { useOnboarding } from '../context/OnboardingContext';
 import { swipeNavigateTo } from '../lib/swipeNav';
 import { usePortion } from '../context/PortionContext';
+import { useGarden } from '../context/GardenContext';
+import { disableReminders, enableReminders, reminderTexts, remindersOn, scheduleReminders } from '../lib/reminders';
 import { useTheme } from '../theme/ThemeContext';
 import type { Palette } from '../theme/colors';
 
@@ -24,6 +26,21 @@ export default function SettingsScreen({ visible, onClose }: { visible: boolean;
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const row = rtl ? 'row-reverse' : 'row';
   const align = rtl ? 'right' : 'left';
+  const { readToday, streak } = useGarden();
+  const [reminders, setReminders] = useState(false);
+  useEffect(() => {
+    if (visible) remindersOn().then(setReminders);
+  }, [visible]);
+  const toggleReminders = async (on: boolean) => {
+    if (!on) {
+      setReminders(false);
+      return disableReminders();
+    }
+    const granted = await enableReminders();
+    setReminders(granted);
+    if (granted) scheduleReminders(readToday, reminderTexts(t, streak)).catch(() => {});
+    else Alert.alert(t('settings.remindersDenied'));
+  };
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
@@ -79,6 +96,12 @@ export default function SettingsScreen({ visible, onClose }: { visible: boolean;
                 <View style={[styles.radio, o.on && styles.radioOn]}>{o.on && <View style={styles.radioDot} />}</View>
               </Pressable>
             ))}
+          </View>
+
+          <Text style={[styles.section, { textAlign: align }]}>{t('settings.reminders')}</Text>
+          <View style={[styles.card, styles.option, { flexDirection: row }]}>
+            <Text style={[styles.optionText, { textAlign: align, flex: 1 }]}>{t('settings.remindersOn')}</Text>
+            <Switch value={reminders} onValueChange={toggleReminders} trackColor={{ true: colors.accent, false: colors.mint }} thumbColor="#fff" />
           </View>
 
           <Pressable

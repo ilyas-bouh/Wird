@@ -18,6 +18,9 @@ import { useGarden } from './src/context/GardenContext';
 import { swipeNavigateTo } from './src/lib/swipeNav';
 import { refreshInstalled } from './src/lib/localResources';
 import SetupScreen from './src/screens/SetupScreen';
+import NotifyScreen from './src/screens/NotifyScreen';
+import { reminderTexts, scheduleReminders } from './src/lib/reminders';
+import { useI18n } from './src/i18n/I18nContext';
 import { PortionProvider, usePortion } from './src/context/PortionContext';
 import { FONT_FILES } from './src/theme/fonts';
 import SwipeNav, { SwipeProvider } from './src/components/SwipeNav';
@@ -73,7 +76,13 @@ function Shell() {
 function Main() {
   const onb = useOnboarding();
   useEffect(() => { refreshInstalled(); }, []);
-  const { unlockTree, ready: gardenReady, stageOf } = useGarden();
+  const { unlockTree, ready: gardenReady, stageOf, readToday, streak } = useGarden();
+  const { t } = useI18n();
+  // Re-plan the local reminders on launch and whenever today's reading or the streak changes.
+  useEffect(() => {
+    if (!gardenReady || onb.step !== 'done') return;
+    scheduleReminders(readToday, reminderTexts(t, streak)).catch(() => {});
+  }, [gardenReady, onb.step, readToday, streak, t]);
   const portion = usePortion();
   // On launch, reopen where you stopped: the saved portion, or the first one after it that is not sealed yet.
   const [resumed, setResumed] = useState(false);
@@ -103,6 +112,7 @@ function Main() {
         <Tab.Screen name="Tafsir" component={TafsirScreen} />
       </Tab.Navigator>
       <MapleGift visible={onb.step === 'maple'} onPlant={() => { unlockTree(); onb.next(); }} />
+      <NotifyScreen visible={onb.step === 'notify'} onDone={onb.next} />
       <SetupScreen visible={onb.step === 'setup'} onDone={onb.next} />
     </>
   );

@@ -25,6 +25,8 @@ type Value = {
   /** number of thumns at each stage, index = stage */
   counts: number[];
   streak: number;
+  /** a portion was sealed (or watered) today */
+  readToday: boolean;
   /** longest run of consecutive days with progress, and the number of days with any progress */
   bestStreak: number;
   activeDays: number;
@@ -49,6 +51,7 @@ const Ctx = createContext<Value>({
   finish: () => {},
   counts: [THUMN_COUNT, 0, 0, 0, 0],
   streak: 0,
+  readToday: false,
   bestStreak: 0,
   activeDays: 0,
   growth: Array(HIZB_COUNT).fill(0),
@@ -157,7 +160,7 @@ export function GardenProvider({ children }: { children: ReactNode }) {
   }, [s.stages]);
   const stageOf = useMemo(() => (i: number) => s.stages[i] ?? 0, [s.stages]);
   const days = useMemo(
-    () => ({ streak: computeStreak(s.days), bestStreak: computeBest(s.days), activeDays: new Set(s.days).size }),
+    () => ({ readToday: s.days.includes(dayKey(new Date())), streak: computeStreak(s.days), bestStreak: computeBest(s.days), activeDays: new Set(s.days).size }),
     [s.days],
   );
 
